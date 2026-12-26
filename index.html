@@ -2,9 +2,9 @@
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Football Auction</title>
 <script>
-/* IDE másold a Firebase Realtime Database címét, pl. "https://football-auction-default-rtdb.europe-west1.firebasedatabase.app"
-   Amíg üres, a korábbi meccsek és a szavazatok csak a saját böngésződben látszanak. */
-const DB_URL="";
+/* A közös adatbázis (Firebase Realtime Database) címe.
+   Amíg üres, csak gépek ellen lehet játszani, és a meccsek csak a saját böngésződben látszanak. */
+const DB_URL="https://football-auction-e781b-default-rtdb.europe-west1.firebasedatabase.app";
 </script>
 <meta name="claude:search" content="Football Auction: Hungarian football auction game for three managers. Each has 1000 million euros, a wheel picks the position, and players are sold by live bidding until every 4-2-3-1 line-up is full; the public votes on past matches listed on the start page, beside average rating and a simulated mini tournament. Empty seats are played by bots. Green pitch, white shirts, coral accents. Also: focis aukció, licitálós játék, football draft.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
@@ -34,7 +34,7 @@ form{display:grid;gap:12px;max-width:420px}label{font-weight:600;display:grid;ga
 <form id="f"><label>Neved<input id="name" maxlength="14" autocomplete="nickname" required></label>
 <label id="codeL">Szobakód<input id="code" maxlength="12" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="pl. kocsma7"></label>
 <div class="row"><button id="join">Belépés a szobába</button><button id="solo" type="button" class="alt">Próba gépek ellen</button></div>
-<div class="small" id="hint">Mindhárman ugyanazt a kódot írjátok be. Aki először lép be, az nyitja a szobát, és nála fut a játék, ezért ő ne zárja be az oldalt.</div></form><div id="err" role="alert" hidden></div></section>
+<div class="small" id="hint">Mindhárman ugyanazt a kódot írjátok be. Aki először lép be, az nyitja a szobát, és nála fut a játék, ezért ő ne zárja be és ne tegye háttérbe az oldalt.</div></form><div id="err" role="alert" hidden></div></section>
 <div id="hero" aria-hidden="true"></div></main>
 
 <style>
@@ -92,7 +92,6 @@ details{background:#08261bcc;border-radius:12px;margin-bottom:10px}summary{curso
 </style>
 <main id="end" hidden><h2 id="win"></h2><p id="winp"></p><div id="endver"></div><p id="savemsg"></p><button id="save" class="alt" hidden>Kiteszem szavazásra</button><section id="teams2"></section><div id="res"></div><div class="row" style="max-width:480px"><button id="again">Új kör, új játékosokkal</button><button id="leave" class="line">Kilépés</button></div></main>
 <div id="toast" role="status" hidden></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 /* Játékosok: név, ország, erősség (becsült). Bővíthető, kategória: 87+, 81-86, 70-80. */
 const RAW={
@@ -272,55 +271,68 @@ function wheel(closed=[]){const n=11,a=2*Math.PI/n,P=(r,t)=>[150+r*Math.sin(t),1
   return`<svg class="wheel" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="148" fill="#08261b"/><g class="rot" style="transform-origin:150px 150px">${SLOTS.map(([id],i)=>{const c=closed.includes(id);return`<path d="M150 150L${P(140,(i-.5)*a)}A140 140 0 0 1 ${P(140,(i+.5)*a)}Z" fill="${c?'#c9d3cd':['#ff5436','#ffd8cc','#fff'][i==10?1:i%3]}" stroke="#08261b" stroke-width="2"/><text transform="rotate(${i*360/n} 150 150) translate(150 29) rotate(90)" y="5" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="17" fill="${c?'#7d8b84':'#1d0701'}">${SH[id]}</text>`}).join('')}</g><circle cx="150" cy="150" r="20" fill="#08261b"/><circle cx="150" cy="150" r="7" fill="#fff"/><path d="M136 0H164L150 26Z" fill="#fff" stroke="#08261b" stroke-width="3"/></svg>`}
 $('hero').innerHTML=wheel()+['HAVER 1|7','HAVER 2|9','TE|10'].map((x,i)=>`<div class="k">${shirt(...x.split('|'),['HUN','NED','X'][i])}</div>`).join('');
 
-/* ---------- Kapcsolat: a szobanyitó böngészője a szerver, a többiek hozzá csatlakoznak ---------- */
-let G=null,V=null,send=null,peer=null,code='',conns=new Map,ends=0,lastSeen=0,tries=0,guest=null;
-const PRE='football-auction-hu-',myName=()=>$('name').value.trim().slice(0,14)||'Névtelen';
-const token=(()=>{try{return sessionStorage.licit??=Math.random().toString(36).slice(2)}catch{return Math.random().toString(36).slice(2)}})();
+/* ---------- Kapcsolat: a szobanyitó böngészője vezeti a játékot, az üzenetek a közös adatbázison mennek át ---------- */
+let G=null,V=null,send=null,code='',conns=new Map,ends=0,net=null;
+const myName=()=>$('name').value.trim().slice(0,14)||'Névtelen';
+const token=(()=>{const r=()=>(Math.random().toString(36)+Math.random().toString(36)).replace(/0\./g,'').slice(0,18);try{return sessionStorage.licit??=r()}catch{return r()}})();
 const fail=t=>{$('err').textContent=t;$('err').hidden=!t;$('join').disabled=false;$('join').textContent='Belépés a szobába'};
 function act(i,m){if(!G||!m)return;
-  if(m.t=='bid'&&!G.bid(i,m.a))tell(i,{t:'no',m:'Erről lemaradtál, közben változott az ár.'});
+  if(m.t=='bid'&&!G.bid(i,m.a))tell(i,'Erről lemaradtál, közben változott az ár.');
   if(m.t=='pass')G.pass(i)}
-function tell(i,m){if(i==0)return m.t=='no'&&say(m.m);for(const[c,x]of conns)if(x.i==i&&c.open)c.send(m)}
-function sync(){const v=G.view(0);show(v);for(const[c,x]of conns)if(c.open&&x.i!=null)c.send({t:'v',v:G.view(x.i),code})}
+function tell(i,m){if(i==0)return say(m);for(const[g,x]of conns)if(x.i==i)net.push({[g+'/m']:JSON.stringify({n:Date.now(),m})})}
+function sync(){show(G.view(0));views()}
+function views(){if(!net||!G)return;const o={};for(const[g,x]of conns)if(x.i!=null)o[g+'/v']=JSON.stringify({s:net.id,v:G.view(x.i)});net.push(o)}
 function host(){G=new Game(sync,window.SPEED||1);G.seat(myName(),token);send=m=>act(0,m);sync()}
 function solo(){code='';host()}
-function opts(){return window.PEER_OPTS||{}}
-const netErr=e=>({'browser-incompatible':'Ez a böngésző nem támogatja a közvetlen kapcsolatot.','peer-unavailable':'A szoba nem válaszol. Ha a szobanyitó most frissített, várjatok fél percet, vagy válasszatok másik kódot.'}[e.type]||'Nem sikerült kapcsolódni. Ellenőrizd a netet, és próbáld újra.');
-function online(){code=$('code').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+const url=p=>`${FB}/rooms/${code}/${p}.json`;
+async function put(p,v,method='PUT',keepalive=false){const r=await fetch(url(p),{method,body:method=='DELETE'?undefined:JSON.stringify(v),keepalive,signal:AbortSignal.timeout(10000)});if(!r.ok)throw Object.assign(Error('db'),{status:r.status})}
+/* sorban küld; ha közben friss állapot jön, csak a legutolsót küldi el */
+function pusher(path){let next={},run=false;return async o=>{Object.assign(next,o);if(run)return;run=true;let bad=0;
+  while(Object.keys(next).length&&bad<8){const b=next;next={};try{await put(path,b,'PATCH');bad=0}catch{bad++;next={...b,...next};await new Promise(r=>setTimeout(r,600))}}run=false}}
+/* élő figyelés: minden változást (útvonal, érték) párként ad tovább */
+function listen(path,fn){const es=new EventSource(url(path)),h=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(!d)return;const base=d.path.split('/').filter(Boolean);
+    const walk=(p,v)=>{if(v&&typeof v=='object')for(const k in v)walk([...p,...k.split('/').filter(Boolean)],v[k]);else if(v!=null)fn(p,v)};walk(base,d.data)};
+  es.addEventListener('put',h);es.addEventListener('patch',h);return es}
+const HB={'.sv':'timestamp'};
+async function online(){code=$('code').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);
   if(code.length<3)return fail('A kód legalább 3 betű vagy szám legyen, ékezet nélkül.');
-  if(typeof Peer=='undefined')return fail('Nem töltődött be a kapcsolatkezelő. Frissítsd az oldalt.');
-  fail('');$('join').disabled=true;$('join').textContent='Kapcsolódás…';leavePeer();
-  const p=peer=new Peer(PRE+code,opts());
-  p.on('open',()=>{if(!G&&peer==p)host()});
-  p.on('connection',c=>{conns.set(c,{i:null,seen:Date.now()});
-    c.on('data',m=>{const x=conns.get(c);if(!x||!m||typeof m!='object')return;x.seen=Date.now();
-      if(m.t=='hi'&&x.i==null){const S=G.S,tk=String(m.token).slice(0,40);let i=S.seats.findIndex(s=>s.human&&s.token==tk);
-        if(i<1){if(S.phase!='lobby'||S.seats.length>=3){c.send({t:'full',m:S.phase=='lobby'?'Ez a szoba már megtelt. Válasszatok másik kódot.':'Ebben a szobában már megy a játék.'});return}
-          i=G.seat(String(m.name).trim().slice(0,14)||'Névtelen',tk)}
-        for(const[o,y]of conns)if(o!=c&&y.i==i){y.i=null;o.close()}
-        x.i=i;S.seats[i].online=true;sync()}
-      else if(x.i!=null)act(x.i,m)});
-    c.on('close',()=>drop(c));c.on('error',()=>drop(c))});
-  p.on('disconnected',()=>{if(!p.destroyed&&G)setTimeout(()=>{if(!p.destroyed&&p.disconnected)p.reconnect()},2000)});
-  p.on('error',e=>{if(peer!=p)return;if(e.type=='unavailable-id'&&!G){p.destroy();join()}else if(!G){leavePeer();fail(netErr(e))}})}
-function drop(c){const x=conns.get(c);conns.delete(c);if(!G||x?.i==null)return;const S=G.S,s=S.seats[x.i];
-  if(S.phase=='lobby'){S.seats.splice(x.i,1);for(const y of conns.values())if(y.i>x.i)y.i--}
-  else{s.online=false;s.off=Date.now()}sync()}
-function join(){const p=peer=new Peer(opts());let ok=false;
-  const lost=e=>{if(peer!=p)return;p.destroy();
-    if(!V||tries>=12){leavePeer();const had=V;V=null;send=null;page('home');return fail(had?'Megszakadt a kapcsolat a szobanyitóval.':netErr(e||{}))}
-    tries++;say('Megszakadt a kapcsolat, újracsatlakozás…');setTimeout(()=>{if(peer==p)join()},2500)};
-  p.on('open',()=>{const c=p.connect(PRE+code,{reliable:true});guest=c;
-    const to=setTimeout(()=>{if(!ok)lost()},15000);
-    c.on('open',()=>{ok=true;lastSeen=Date.now();send=m=>c.send(m);c.send({t:'hi',name:myName(),token})});
-    c.on('data',m=>{lastSeen=Date.now();if(m?.t=='v'){tries=0;clearTimeout(to);show(m.v)}
-      if(m?.t=='no')say(m.m);if(m?.t=='full'){clearTimeout(to);leavePeer();fail(m.m)}});
-    c.on('close',()=>lost())});
-  p.on('error',e=>lost(e))}
-function leavePeer(){const p=peer;peer=null;guest=null;conns.clear();if(p&&!p.destroyed)p.destroy()}
-setInterval(()=>{if(G)for(const[c,x]of conns){if(c.open)c.send({t:'ping'});if(Date.now()-x.seen>20000)c.close()}
-  else if(guest?.open){guest.send({t:'ping'});if(Date.now()-lastSeen>20000)guest.close()}},4000);
-addEventListener('beforeunload',e=>{if(G&&conns.size&&G.S.phase!='end')e.preventDefault()});
+  if(!FB)return fail('A közös adatbázis nincs bekötve, ezért most csak gépek ellen lehet játszani.');
+  fail('');$('join').disabled=true;$('join').textContent='Kapcsolódás…';closeNet();
+  try{await put('host',{id:token,at:HB})}catch(e){if(e.status==401||e.status==403)return guest();return fail('Nem sikerült kapcsolódni. Ellenőrizd a netet, és próbáld újra.')}
+  try{await Promise.all([put('in',null,'DELETE'),put('out',null,'DELETE')])}catch{}
+  const N=net={host:true,id:Math.random().toString(36).slice(2),push:pusher('out')};host();
+  N.es=listen('in',(p,v)=>{if(net!=N||p.length!=2)return;const[g,k]=p;let x=conns.get(g);if(!x)conns.set(g,x={i:null,seen:0,last:0});x.seen=Date.now();
+    if(k=='p')return x.i==null?N.push({[g+'/q']:Date.now()}):back(x);
+    let m;try{m=JSON.parse(v)}catch{return}if(!m||!(m.n>x.last))return;x.last=m.n;
+    if(m.t=='hi')seat(g,x,m);else if(m.t=='bye'){x.seen=0;drop(g)}else if(x.i!=null){back(x);act(x.i,m)}});
+  N.t=setInterval(()=>{put('host',{id:token,at:HB}).catch(e=>{if((e.status==401||e.status==403)&&net==N){say('Ezt a szobát közben más nyitotta meg.')}});
+    const o={};for(const[g,x]of conns){if(x.i!=null)o[g+'/h']=Date.now();if(x.i!=null&&Date.now()-x.seen>20000)drop(g)}N.push(o)},5000)}
+function back(x){const s=G.S.seats[x.i];if(s&&!s.online){s.online=true;sync()}}
+function seat(g,x,m){const S=G.S;let i=S.seats.findIndex(s=>s.human&&s.token==g);
+  if(i<1){if(S.phase!='lobby'||S.seats.length>=3)return net.push({[g+'/f']:S.phase=='lobby'?'Ez a szoba már megtelt. Válasszatok másik kódot.':'Ebben a szobában már megy a játék.'});
+    i=G.seat(String(m.name).trim().slice(0,14)||'Névtelen',g)}
+  x.i=i;S.seats[i].online=true;sync()}
+function drop(g){const x=conns.get(g);if(!G||x?.i==null)return;const S=G.S,s=S.seats[x.i];
+  if(S.phase=='lobby'){S.seats.splice(x.i,1);const i=x.i;x.i=null;for(const y of conns.values())if(y.i>i)y.i--}
+  else if(s.online){s.online=false;s.off=Date.now()}else return;sync()}
+function guest(){let n=Date.now(),chain=Promise.resolve(),k=0,sess='',lastHi=0;const N=net={seen:Date.now()};
+  const post=m=>{const q={...m,n:n=Math.max(n+1,Date.now())},s=k++%20;chain=chain.then(()=>put(`in/${token}/${s}`,JSON.stringify(q))).catch(()=>m.t!='hi'&&say('Akadozik a kapcsolat, próbáld újra.'))};
+  const hi=()=>{if(Date.now()-lastHi<2500)return;lastHi=Date.now();post({t:'hi',name:myName()})};N.bye=()=>put(`in/${token}/${k++%20}`,JSON.stringify({t:'bye',n:Math.max(n+1,Date.now())}),'PUT',true).catch(()=>{});
+  let first=true;const t0=Date.now();
+  put('out/'+token,{v:null,m:null,q:null,f:null,h:0},'PATCH').catch(()=>{}).then(()=>{if(net!=N)return;
+    N.es=listen('out/'+token,(p,v)=>{if(net!=N)return;N.seen=Date.now();
+      if(p[0]=='v'){let o;try{o=JSON.parse(v)}catch{return}first=false;N.lost=false;send=post;show(o.v)}
+      if(p[0]=='m'){try{const o=JSON.parse(v);if(o.n!=N.mn){N.mn=o.n;say(String(o.m))}}catch{}}
+      if(p[0]=='q')hi();
+      if(p[0]=='f'){closeNet();page('home');fail(String(v))}});hi()});
+  N.t=setInterval(()=>{put(`in/${token}/p`,Date.now()).catch(()=>{});
+    if(first&&Date.now()-t0>15000){closeNet();return fail('A szoba nem válaszol. Várjatok fél percet, vagy válasszatok másik kódot.')}
+    const q=Date.now()-N.seen;if(!first&&q>12000&&!N.lost){N.lost=true;say('Nem érjük el a szobanyitót, várunk rá…')}
+    if(!first&&q>60000){closeNet();V=null;send=null;page('home');fail('Megszakadt a kapcsolat a szobanyitóval.')}},5000)}
+function closeNet(){const N=net;net=null;conns.clear();if(!N)return;clearInterval(N.t);N.es?.close();N.bye?.()}
+addEventListener('pagehide',()=>{if(net&&!net.host)net.bye?.()});
+addEventListener('beforeunload',e=>{if(G&&net&&[...conns.values()].some(x=>x.i!=null)&&G.S.phase!='end')e.preventDefault()});
+const awake=()=>{if(net&&!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};document.addEventListener('visibilitychange',awake);document.addEventListener('click',()=>{if(!awake.on&&net){awake.on=1;awake()}});
 
 /* ---------- Képernyők ---------- */
 function page(id){for(const x of['home','lobby','game','end'])$(x).hidden=x!=id;$('past').hidden=id!='home';if(id=='home')loadPast()}
@@ -377,9 +389,9 @@ $('teams2').style.cssText='display:grid;grid-template-columns:repeat(auto-fit,mi
 $('name').value=store.get('licit-name')||'';if(/^#[a-z0-9]{3,12}$/i.test(location.hash))$('code').value=location.hash.slice(1);
 const remember=()=>store.set('licit-name',$('name').value.trim());
 $('f').onsubmit=e=>{e.preventDefault();remember();ONLINE?online():solo()};
-$('solo').onclick=()=>{fail('');remember();leavePeer();solo()};
+$('solo').onclick=()=>{fail('');remember();closeNet();solo()};
 $('start').onclick=()=>G.start();$('again').onclick=()=>G.start();
-$('leave').onclick=()=>{if(G){clearTimeout(G.t);G.stop()}leavePeer();G=V=send=null;cur=null;seen='';page('home');fail('')};
+$('leave').onclick=()=>{if(G){clearTimeout(G.t);G.stop()}closeNet();G=V=send=null;cur=null;seen='';page('home');fail('')};
 $('copy').onclick=()=>navigator.clipboard.writeText(location.href.split('#')[0]+'#'+code).then(()=>say('Link kimásolva'),()=>say('Nem sikerült másolni, mondd be a kódot: '+code));
 for(const k of['secs','order','reveal'])$('o-'+k).onchange=e=>{if(!G)return;G.S.opts[k]=k=='secs'?+e.target.value:k=='reveal'?!!e.target.value:e.target.value;sync()};
 $('bids').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!send)return;send(b.id=='passz'?{t:'pass'}:{t:'bid',a:+b.dataset.a})};
