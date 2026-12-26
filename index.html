@@ -107,7 +107,7 @@ LW:`Kvaratskhelia GEO 91, Vinícius Jr. BRA 91, Raphinha BRA 90, L. Díaz COL 90
 ST:`Haaland NOR 92, Mbappé FRA 92, Kane ENG 91, Lautaro Martínez ARG 91, J. Álvarez ARG 90, Osimhen NGA 90, Lewandowski POL 89, Isak SWE 89, Ekitiké FRA 89, João Pedro BRA 88, Oyarzabal ESP 88, C. Ronaldo POR 88, Igor Thiago BRA 87, Luis Suárez COL 87, Gyökeres SWE 87, Marcus Thuram FRA 87, Guirassy GUI 86, Muriqi KOS 86, Pavlidis GRE 86, Šeško SVN 86, Watkins ENG 86, Højlund DEN 85, Sørloth NOR 85, Havertz GER 85, Benzema FRA 85, Toney ENG 85, Mateta FRA 85, Schick CZE 84, Balogun USA 84, Vlahović SRB 84, J. David CAN 84, Gonçalo Ramos POR 84, Woltemade GER 83, Calvert-Lewin ENG 83, Scamacca ITA 83, Budimir CRO 83, Borja Iglesias ESP 83, Panichelli ARG 82, Samu Aghehowa ESP 82, Parrott IRL 82, Kean ITA 82, Retegui ITA 82, Solanke ENG 82, Richarlison BRA 81, Wissa COD 81, Evanilson BRA 81, Brobbey NED 81, Welbeck ENG 81, Burkardt GER 80, Demirović BIH 80, F. Asllani KOS 80, Krstović MNE 80, Douvikas GRE 80, S. Castro ARG 80, Ayoze Pérez ESP 80, Cucho Hernández COL 79, Lepaul FRA 79, Endrick BRA 79, Lukaku BEL 79, Kolo Muani FRA 79, Gabriel Jesus BRA 79, Raúl Jiménez MEX 79, Chris Wood NZL 79, N. Jackson SEN 78, Aubameyang GAB 78, Embolo SUI 78, Icardi ARG 78, Durán COL 78, Openda BEL 78, Strand Larsen NOR 78, Beto GNB 78, T. Barry FRA 77, Dovbyk UKR 77, Hugo Duro ESP 77, Pépi USA 77, D. Núñez URU 77, Morata ESP 77, Immobile ITA 77, Delap ENG 76, Zirkzee NED 76, Tabaković BIH 76, E. Ferguson IRL 76, S. Giménez MEX 76, Ch. Adams SCO 76, B. Varga HUN 76, Belotti ITA 76, Firmino BRA 75, Pinamonti ITA 75, Giroud FRA 75, Tzimas GRE 75, Kostoulas GRE 75, Mitrović SRB 75, Jović SRB 75, Kalajdzic AUT 74, Füllkrug GER 74, Dallinga NED 74, Vardy ENG 74, Arnautović AUT 74, Gregoritsch AUT 74, Weghorst NED 74, Depay NED 74, L. de Jong NED 73, Batshuayi BEL 73, Abraham ENG 73, Ings ENG 73, Nketiah ENG 73, C. Wilson ENG 73, M. Ádám HUN 73, Iheanacho NGA 72, Onuachu NGA 72, Awoniyi NGA 72, Boniface NGA 72, Dia SEN 72, Haller CIV 72, Džeko BIH 72, Milik POL 72, Piątek POL 71, Świderski POL 71, Sargent USA 71, H. Wright USA 71, Larin CAN 71, Dolberg DEN 71, Petković CRO 71, L. Suárez URU 71, Cavani URU 70, Muriel COL 70, D. Zapata COL 70, Borré COL 70, Ueda JPN 70, Hwang Hee-chan KOR 70, Cho Gue-sung KOR 70`,
 };
 
-/* ---------- Game engine: runs only in the host's browser ---------- */
+/* ---------- Game engine: runs only in the host’s browser ---------- */
 const SLOTS=[['GK','GK','Goalkeeper'],['RB','RB','Right back'],['RCB','CB','Right centre back'],['LCB','CB','Left centre back'],['LB','LB','Left back'],['DM','DM','Defensive midfielder'],['CM','CM','Central midfielder'],['AM','AM','Attacking midfielder'],['RW','RW','Right winger'],['LW','LW','Left winger'],['ST','ST','Striker']];
 const SLOT=Object.fromEntries(SLOTS.map(s=>[s[0],{role:s[1],label:s[2]}]));
 const BUDGET=1000,STEP=5;
@@ -172,7 +172,7 @@ class Game{
     this.sell(rich,'forced')}
   put(i,slot,p,price,how){const s=this.S.seats[i];s.budget-=price;s.team[slot]={...p,price,how};this.taken.add(p.n)}
   sell(i,how){const S=this.S,l=S.lot;this.stop();this.put(i,l.slot,l.p,l.price,how);l.leader=i;l.how=how;S.phase='sold';this.wait(2800,()=>this.next());this.changed()}
-  /* the third player goes to whoever missed out, at a fixed price; if they can't afford him, they get a youth player */
+  /* the third player goes to whoever missed out, at a fixed price; if they can’t afford him, they get a youth player */
   assign(slot){const S=this.S,left=[2,1,0].map(t=>this.pick[slot][t]).filter(p=>!this.taken.has(p.n)),g=[];
     for(const i of this.need(slot).sort((a,b)=>S.seats[b].budget-S.seats[a].budget)){
       const k=left.findIndex(p=>worth(p)<=S.seats[i].budget),p=k<0?{n:'Youth player',c:'IFI',r:62}:left.splice(k,1)[0],price=k<0?0:worth(p);
@@ -250,9 +250,9 @@ function drawPast(){const f=document.activeElement?.dataset?.key,day=t=>new Date
   $('pastmsg').textContent=pastErr||(!board?'Loading…':past.length?'':'No matches yet. The first result will show up here and anyone can vote on it.');$('pastmsg').hidden=!$('pastmsg').textContent;
   $('localmsg').hidden=!board||board.shared;$('older').hidden=!more}
 const body=m=>`<div class="body">${verdict(m)}<div class="trio">${teams({seats:m.seats,me:-1,phase:'past',lot:null},null,null,voteBox(m))}</div><p class="sc">Simulated matches: ${m.result.games.map(g=>`${esc(m.seats[g.a].name)}–${esc(m.seats[g.b].name)} ${g.g.length}–${g.h.length}`).join(', ')}</p></div>`;
-async function loadPast(){await boardReady;if(busy)return;busy=true;try{const l=await board.list(pastN);more=l.length>=pastN;past=l.filter(Boolean).sort((a,b)=>a.id<b.id?1:-1);pastErr=''}catch(e){pastErr='Past matches can't be reached right now. Trying again in a few seconds.'}busy=false;drawPast()}
+async function loadPast(){await boardReady;if(busy)return;busy=true;try{const l=await board.list(pastN);more=l.length>=pastN;past=l.filter(Boolean).sort((a,b)=>a.id<b.id?1:-1);pastErr=''}catch(e){pastErr='Past matches can’t be reached right now. Trying again in a few seconds.'}busy=false;drawPast()}
 async function castVote(id,i){const m=cur?.id==id?cur:past.find(x=>x.id==id);if(!m||m.votes[voter]===i)return;const old=m.votes[voter];m.votes[voter]=i;const draw=()=>{drawPast();if(cur==m)drawEndVotes()};draw();
-  try{await board.vote(id,i)}catch{if(old===undefined)delete m.votes[voter];else m.votes[voter]=old;draw();say('Your vote couldn't be saved. Please try again.')}}
+  try{await board.vote(id,i)}catch{if(old===undefined)delete m.votes[voter];else m.votes[voter]=old;draw();say('Your vote couldn’t be saved. Please try again.')}}
 async function saveMatch(){const S=G?.S;if(!S||S.mid||S.saving)return;S.saving=true;S.saveErr=false;sync();await boardReady;const id=newId();
   try{await board.save(id,packMatch(S));S.mid=id}catch{S.saveErr=true}S.saving=false;if(G?.S==S)sync()}
 setInterval(()=>{if(document.hidden)return;if(!$('home').hidden)loadPast();else if(cur&&!$('end').hidden)board.votes(cur.id).then(v=>{if(cur){cur.votes=v;drawEndVotes()}},()=>{})},8000);
@@ -271,7 +271,7 @@ function wheel(closed=[]){const n=11,a=2*Math.PI/n,P=(r,t)=>[150+r*Math.sin(t),1
   return`<svg class="wheel" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="148" fill="#08261b"/><g class="rot" style="transform-origin:150px 150px">${SLOTS.map(([id],i)=>{const c=closed.includes(id);return`<path d="M150 150L${P(140,(i-.5)*a)}A140 140 0 0 1 ${P(140,(i+.5)*a)}Z" fill="${c?'#c9d3cd':['#ff5436','#ffd8cc','#fff'][i==10?1:i%3]}" stroke="#08261b" stroke-width="2"/><text transform="rotate(${i*360/n} 150 150) translate(150 29) rotate(90)" y="5" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="17" fill="${c?'#7d8b84':'#1d0701'}">${SH[id]}</text>`}).join('')}</g><circle cx="150" cy="150" r="20" fill="#08261b"/><circle cx="150" cy="150" r="7" fill="#fff"/><path d="M136 0H164L150 26Z" fill="#fff" stroke="#08261b" stroke-width="3"/></svg>`}
 $('hero').innerHTML=wheel()+['MATE 1|7','MATE 2|9','YOU|10'].map((x,i)=>`<div class="k">${shirt(...x.split('|'),['HUN','NED','X'][i])}</div>`).join('');
 
-/* ---------- Connection: the host's browser runs the game, messages travel through the shared database ---------- */
+/* ---------- Connection: the host’s browser runs the game, messages travel through the shared database ---------- */
 let G=null,V=null,send=null,code='',conns=new Map,ends=0,net=null;
 const myName=()=>$('name').value.trim().slice(0,14)||'Nameless';
 const token=(()=>{const r=()=>(Math.random().toString(36)+Math.random().toString(36)).replace(/0\./g,'').slice(0,18);try{return sessionStorage.licit??=r()}catch{return r()}})();
@@ -298,7 +298,7 @@ async function online(){code=$('code').value.trim().toLowerCase().replace(/[^a-z
   if(code.length<3)return fail('The code needs at least 3 letters or numbers, without accents.');
   if(!FB)return fail('No shared database is connected, so you can only play against bots.');
   fail('');$('join').disabled=true;$('join').textContent='Connecting…';closeNet();
-  try{await put('host',{id:token,at:HB})}catch(e){if(e.status==401||e.status==403)return guest();return fail('Couldn't connect. Check your internet and try again.')}
+  try{await put('host',{id:token,at:HB})}catch(e){if(e.status==401||e.status==403)return guest();return fail('Couldn’t connect. Check your internet and try again.')}
   try{await Promise.all([put('in',null,'DELETE'),put('out',null,'DELETE')])}catch{}
   const N=net={host:true,id:Math.random().toString(36).slice(2),push:pusher('out')};host();
   N.es=listen('in',(p,v)=>{if(net!=N||p.length!=2)return;const[g,k]=p;let x=conns.get(g);if(!x)conns.set(g,x={i:null,seen:0,last:0});x.seen=Date.now();
@@ -326,8 +326,8 @@ function guest(){let n=Date.now(),chain=Promise.resolve(),k=0,sess='',lastHi=0;c
       if(p[0]=='q')hi();
       if(p[0]=='f'){closeNet();page('home');fail(String(v))}});hi()});
   N.t=setInterval(()=>{put(`in/${token}/p`,Date.now()).catch(()=>{});
-    if(first&&Date.now()-t0>15000){closeNet();return fail('The room isn't responding. Wait half a minute or pick another code.')}
-    const q=Date.now()-N.seen;if(!first&&q>12000&&!N.lost){N.lost=true;say('Can't reach the host, waiting for them…')}
+    if(first&&Date.now()-t0>15000){closeNet();return fail('The room isn’t responding. Wait half a minute or pick another code.')}
+    const q=Date.now()-N.seen;if(!first&&q>12000&&!N.lost){N.lost=true;say('Can’t reach the host, waiting for them…')}
     if(!first&&q>60000){closeNet();V=null;send=null;page('home');fail('Lost the connection to the host.')}},5000)}
 function closeNet(){const N=net;net=null;conns.clear();if(!N)return;clearInterval(N.t);N.es?.close();N.bye?.()}
 addEventListener('pagehide',()=>{if(net&&!net.host)net.bye?.()});
@@ -339,7 +339,7 @@ function page(id){for(const x of['home','lobby','game','end'])$(x).hidden=x!=id;
 let seen='';
 function show(v){V=v;ends=Date.now()+v.left;const host=!!G;if(v.phase=='lobby')cur=null;
   if(v.phase=='lobby'){page('lobby');$('lt').textContent=code?'Room: '+code:'Practice game';
-    $('ls').textContent=(!host?'Waiting for the host to start.':code?'Share the code with the others. Start when all three are in. Bots take any empty seats.':'You're playing two bots. You can put the result up for a vote at the end.')+(code&&board?.shared?' The result, names included, goes on the start page, where anyone can vote on it.':'');
+    $('ls').textContent=(!host?'Waiting for the host to start.':code?'Share the code with the others. Start when all three are in. Bots take any empty seats.':'You’re playing two bots. You can put the result up for a vote at the end.')+(code&&board?.shared?' The result, names included, goes on the start page, where anyone can vote on it.':'');
     $('seats').innerHTML=[0,1,2].map(i=>{const s=v.seats[i];return`<li class="${s?'':'e'}">${shirt(s?s.name:'?',[10,7,9][i],['X','HUN','NED'][i])}${s?esc(s.name)+(i==v.me?' (you)':''):'empty seat'}</li>`}).join('');
     for(const k of['secs','order','reveal']){const e=$('o-'+k);e.value=k=='reveal'?(v.opts[k]?'1':''):v.opts[k];e.disabled=!host}
     $('start').hidden=!host;$('copy').hidden=!code||!/^http/.test(location.protocol);return}
@@ -364,7 +364,7 @@ function show(v){V=v;ends=Date.now()+v.left;const host=!!G;if(v.phase=='lobby')c
     $('rest').textContent=l.rest?.length?'Still to come here: '+l.rest.map(p=>`${p.n} (${p.r})${p.fix?', fixed '+eur(p.fix):''}`).join('; '):''}
   const min=l?(l.leader<0?l.price:l.price+5):0,can=v.phase=='lot'&&!l.closing&&l.leader!=v.me&&!l.pass.includes(v.me);
   document.querySelectorAll('#bids [data-i]').forEach((b,i)=>{const a=min+(l?.leader<0?[0,10,25,50]:[0,5,20,45])[i];b.dataset.a=a;b.innerHTML=l?`${a}<small>${i||l.leader>=0?'+'+(a-l.price):'opening'}</small>`:'';b.disabled=!can||a>me.budget});$('passz').disabled=!can;
-  const st=(s,i)=>v.phase!='lot'?'':s.team[slot]?'Position filled':l.leader==i?'Highest bidder':l.pass.includes(i)?(s.budget<min&&s.budget<l.price+5?'Can\'t afford it':'Passed'):'Thinking';
+  const st=(s,i)=>v.phase!='lot'?'':s.team[slot]?'Position filled':l.leader==i?'Highest bidder':l.pass.includes(i)?(s.budget<min&&s.budget<l.price+5?'Can’t afford it':'Passed'):'Thinking';
   $('mini').innerHTML=v.seats.map((s,i)=>`<div class="${l&&l.leader==i?'lead':''}">${esc(s.name)}<span class="num">€${s.budget}M</span></div>`).join('');
   $('teams').innerHTML=teams(v,slot,st)}
 const ROWS=[['ST'],['LW','AM','RW'],['CM','DM'],['LB','LCB','RCB','RB'],['GK']];
@@ -377,7 +377,7 @@ function showEnd(v){page('end');const R=v.result,nm=i=>esc(v.seats[i].name)+(i==
   const buys=v.seats.flatMap((s,i)=>Object.values(s.team).map(p=>({...p,i}))).sort((a,b)=>b.price-a.price)[0];
   $('winp').textContent=`The fan vote decides the final winner. The biggest signing was ${buys.n} for ${eur(buys.price)} (${v.seats[buys.i].name}).`;
   if(cur?.key!=v.mid||!cur){cur={id:v.mid||'',key:v.mid,at:Date.now(),seats:v.seats,result:R,votes:{},me:v.me};if(v.mid)boardReady.then(()=>board.votes(v.mid)).then(x=>{if(cur?.id==v.mid){cur.votes=x;drawEndVotes()}},()=>{})}
-  $('save').hidden=!G||!!v.mid||v.saving||(!!code&&!v.saveErr);$('savemsg').textContent=v.mid?'It's on the start page and open for votes.':v.saving?'Saving…':v.saveErr?'The result couldn't be saved.':'';$('savemsg').hidden=!$('savemsg').textContent;drawEndVotes();
+  $('save').hidden=!G||!!v.mid||v.saving||(!!code&&!v.saveErr);$('savemsg').textContent=v.mid?'It’s on the start page and open for votes.':v.saving?'Saving…':v.saveErr?'The result couldn’t be saved.':'';$('savemsg').hidden=!$('savemsg').textContent;drawEndVotes();
   $('res').innerHTML=`<div><h3>Table</h3><table><tr><th>Team</th><th>Pts</th><th>Goals</th><th>Rating</th><th>Left</th></tr>${R.tab.map(t=>`<tr><td>${nm(t.i)}</td><td>${t.pts}</td><td>${t.gf}–${t.ga}</td><td>${String(t.all)}</td><td>€${v.seats[t.i].budget}M</td></tr>`).join('')}</table></div><div><h3>Matches</h3>${R.games.map(m=>`<div class="m"><b>${nm(m.a)}</b><span class="num">${m.g.length}–${m.h.length}</span><b>${nm(m.b)}</b><small>${m.g.map(x=>esc(x.n)+' '+x.m+"'").join(', ')}</small><small>${m.h.map(x=>esc(x.n)+' '+x.m+"'").join(', ')}</small></div>`).join('')}</div>`;
   $('again').hidden=!G;if(G&&code&&!v.mid&&!v.saving&&!v.saveErr)saveMatch()}
 function drawEndVotes(){if(!cur)return;const f=document.activeElement?.dataset?.key;$('endver').innerHTML=verdict(cur);$('teams2').innerHTML=teams({seats:cur.seats,me:cur.me,phase:'end',lot:null},null,null,cur.id?voteBox(cur):null);if(f)$('end').querySelector(`[data-key="${f}"]`)?.focus()}
@@ -392,7 +392,7 @@ $('f').onsubmit=e=>{e.preventDefault();remember();ONLINE?online():solo()};
 $('solo').onclick=()=>{fail('');remember();closeNet();solo()};
 $('start').onclick=()=>G.start();$('again').onclick=()=>G.start();
 $('leave').onclick=()=>{if(G){clearTimeout(G.t);G.stop()}closeNet();G=V=send=null;cur=null;seen='';page('home');fail('')};
-$('copy').onclick=()=>navigator.clipboard.writeText(location.href.split('#')[0]+'#'+code).then(()=>say('Link copied'),()=>say('Couldn't copy, tell them the code: '+code));
+$('copy').onclick=()=>navigator.clipboard.writeText(location.href.split('#')[0]+'#'+code).then(()=>say('Link copied'),()=>say('Couldn’t copy, tell them the code: '+code));
 for(const k of['secs','order','reveal'])$('o-'+k).onchange=e=>{if(!G)return;G.S.opts[k]=k=='secs'?+e.target.value:k=='reveal'?!!e.target.value:e.target.value;sync()};
 $('bids').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!send)return;send(b.id=='passz'?{t:'pass'}:{t:'bid',a:+b.dataset.a})};
 if(!ONLINE){$('codeL').hidden=$('join').hidden=true;$('solo').className='';$('hint').textContent='This preview is you against two bots. The three-player game with room codes runs on the live website.'}
