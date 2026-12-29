@@ -354,7 +354,7 @@ function show(v){V=v;ends=Date.now()+v.left;const host=!!G;if(v.phase=='lobby')c
       $('pname').textContent='Spinning the wheel…';clearTimeout(show.t);show.t=setTimeout(()=>{if(seen==key)$('pname').textContent=SLOT[slot].label},ms)}
     else if(l)$('pic').innerHTML=shirt(l.p.n,l.p.r,l.p.c);
     else $('pic').innerHTML=shirt(v.gifts[0].p.n,v.gifts[0].p.r,v.gifts[0].p.c)}
-  const nm=i=>i==v.me?'Te':v.seats[i].name;
+  const nm=i=>i==v.me?'You':v.seats[i].name;
   $('gifts').innerHTML='';$('pinfo').textContent=$('price').textContent=$('who').textContent=$('pos').textContent='';
   if(v.phase=='spin')$('pos').textContent='Next position';
   if(v.phase=='gift'){const g=v.gifts[0];$('pos').textContent=SLOT[g.slot].label+', leftover';$('pname').textContent=v.gifts.length>1?'The leftovers':g.p.n;
